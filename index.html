@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrackBoard</title>
+<meta name="description" content="An interactive checklist for Blackboard assignments. Check off finished work, which Blackboard can't track.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --paper:#f3f4f0; --card:#ffffff; --ink:#1c2420; --mute:#5f6a64; --line:#dde1db;
+  --slate:#2f5547; --slate-soft:#e2ece7; --late:#b5372a; --late-soft:#f8e4e0; --soon:#99620a; --soon-soft:#f7ecd6; --done:#6d7a73;
+  --display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#121614; --card:#1a201d; --ink:#e7ece9; --mute:#9aa7a0; --line:#2b3330;
+  --slate:#8cc5ae; --slate-soft:#1f2e28; --late:#ff8b7c; --late-soft:#3a1f1b; --soon:#e8b25a; --soon-soft:#332714; --done:#7f8c85; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--body)}
+[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 64px;display:grid;gap:14px}
+header{display:grid;gap:6px}
+h1{font:750 clamp(28px,7vw,40px)/1.05 var(--display);margin:0;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:14px}
+.tally{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--slate-soft);color:var(--slate);font-variant-numeric:tabular-nums}
+.pill.late{background:var(--late-soft);color:var(--late)}
+.pill.soon{background:var(--soon-soft);color:var(--soon)}
+.notice{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.notice.warn{border-color:var(--late)}
+.notice h2{font:600 18px/1.2 var(--display);margin:0}
+.notice ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.notice p{margin:0}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls input[type=search],.controls input[type=url]{flex:1 1 220px;min-width:0}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:44px}
+button{cursor:pointer;font-weight:700}
+button.primary{background:var(--slate);border-color:var(--slate);color:var(--card)}
+button.ghost{background:none;border-color:transparent;color:var(--slate);padding-inline:6px}
+:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;font-weight:400;padding:8px 12px;background:none}
+.seg button[aria-pressed="true"]{background:var(--slate-soft);color:var(--slate);font-weight:700}
+label.tog{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+section{display:grid;gap:6px}
+section h3{margin:10px 0 0;font:600 13px/1 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);display:flex;justify-content:space-between}
+section h3.late{color:var(--late)}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:start;border-left:4px solid var(--c,transparent)}
+li:first-child{border-top:0}
+.box{appearance:none;width:24px;height:24px;margin:1px 0 0;border:2px solid var(--mute);border-radius:7px;padding:0;min-height:0;background:var(--card);cursor:pointer;display:grid;place-items:center}
+.box:checked{background:var(--slate);border-color:var(--slate)}
+.box:checked::after{content:"";width:6px;height:11px;border:solid var(--card);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.main{min-width:0;display:grid;gap:3px}
+.t{font-weight:700;overflow-wrap:anywhere}
+.t a{color:inherit;text-decoration:none}.t a:hover{text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.when.late{color:var(--late);font-weight:700}.when.soon{color:var(--soon);font-weight:700}
+li.done .t{text-decoration:line-through;color:var(--done)}
+li.done .when{color:var(--done);font-weight:400}
+.x{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;padding:2px 6px;min-height:0}
+.empty{text-align:center;color:var(--mute);padding:28px 8px}
+form.add{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form.add .full{grid-column:1/-1}
+form.add label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+@media (max-width:480px){form.add{grid-template-columns:1fr}}
+.foot{font-size:13px;color:var(--mute);text-align:center}
+.cpick{font-size:13px;font-weight:700;color:var(--c,var(--slate));background:color-mix(in srgb,var(--c,var(--slate)) 14%,var(--card));border:0;border-radius:6px;padding:1px 4px;max-width:12em;min-height:0}
+.calwrap{display:grid;gap:10px}
+.calhead{display:flex;align-items:center;gap:6px}
+.calhead h2{font:600 20px/1.2 var(--display);margin:0;flex:1;text-align:center}
+.calnav{min-width:44px;font-size:22px;line-height:1;padding:0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wd{font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.wd .n{display:none}
+.day{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:88px;padding:5px 4px;border:0;border-radius:0;border-top:1px solid var(--line);border-left:1px solid var(--line);background:none;font-weight:400;text-align:left;overflow:hidden;color:var(--ink)}
+.day:nth-child(7n+1){border-left:0}
+.day:nth-child(-n+14){border-top:0}
+.day.out{background:var(--paper)}
+.day.out .dn{color:var(--mute)}
+.day.sel{background:var(--slate-soft);box-shadow:inset 0 0 0 2px var(--slate)}
+@media (hover:hover){.day:hover{background:var(--slate-soft)}}
+.dn{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;width:24px;height:24px;display:grid;place-items:center;border-radius:999px;flex:none}
+.day.today .dn{background:var(--slate);color:var(--card)}
+.chips{display:grid;gap:2px;min-width:0}
+.chip{display:block;font-size:12px;line-height:1.35;padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--c,var(--slate)) 16%,var(--card));color:var(--ink);border-left:3px solid var(--c,var(--slate));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.soon{background:var(--soon-soft);color:var(--soon)}
+.chip.late{background:var(--late-soft);color:var(--late)}
+.chip.done{background:none;color:var(--done);font-weight:400;text-decoration:line-through}
+.more{font-size:12px;color:var(--mute);padding-left:5px;line-height:1}
+.dots{display:none;flex-wrap:wrap;gap:3px;justify-content:center;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,var(--slate));flex:none}
+.dot.soon{background:var(--soon)}.dot.late{background:var(--late)}.dot.done{background:none;box-shadow:inset 0 0 0 1.5px var(--done)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:560px){.day{min-height:56px;align-items:center;padding:4px 2px}.chips{display:none}.dots{display:flex}.wd .l{display:none}.wd .n{display:inline}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TrackBoard</h1>
+    <div class="sub" id="sub">Your Blackboard assignments, as a checklist</div>
+    <div class="tally" id="tally"></div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <div class="controls" id="controls">
+    <input type="search" id="q" placeholder="Search assignments or courses" aria-label="Search">
+    <div class="seg" role="group" aria-label="Organize by">
+      <button type="button" data-g="date" aria-pressed="true">By date</button>
+      <button type="button" data-g="course" aria-pressed="false">By course</button>
+      <button type="button" data-g="flat" aria-pressed="false">List</button>
+      <button type="button" data-g="cal" aria-pressed="false">Calendar</button>
+    </div>
+    <select id="courseFilter" aria-label="Course" hidden></select>
+    <label class="tog"><input type="checkbox" id="showDone" class="box"> Show done</label>
+    <button type="button" class="ghost" id="addBtn">+ Add task</button>
+    <button type="button" class="ghost" id="setupBtn">Calendar settings</button>
+  </div>
+
+  <form class="add notice" id="addForm" hidden>
+    <label class="full">Task<input id="aTitle" required maxlength="200" placeholder="Study for midterm"></label>
+    <label>Course (optional)<input id="aCourse" maxlength="80"></label>
+    <label>Due<input id="aDue" type="datetime-local" required></label>
+    <div class="full controls"><button class="primary" type="submit">Add task</button><button type="button" class="ghost" id="addCancel">Cancel</button></div>
+  </form>
+
+  <div id="list"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+{
+/* ---------- settings ----------
+   PROXY: the address of your Cloudflare Worker (see worker.js and the README).
+   Leave it empty and TrackBoard still works with an uploaded .ics file. */
+const PROXY = "https://trackboard-proxy.hlascko0001.workers.dev/";
+const STORE = "trackboard-v1";
+const REFRESH_MS = 30 * 60 * 1000;
+
+const $ = s => document.querySelector(s);
+const S = {
+  saved: { icsUrl:"", feed:null, done:{}, custom:[], courseFor:{}, group:"date", showDone:false },
+  events: [], syncedAt:null, err:null, setup:false, loading:false
+};
+try { Object.assign(S.saved, JSON.parse(localStorage.getItem(STORE) || "{}")); } catch {}
+S.saved.done ||= {}; S.saved.custom ||= []; S.saved.courseFor ||= {};
+$("#showDone").checked = !!S.saved.showDone;
+function persist(){ try { localStorage.setItem(STORE, JSON.stringify(S.saved)); } catch { S.err = "Your browser blocked saving. Checkmarks will reset when you close this tab."; } }
+
+/* ---------- .ics parsing ---------- */
+function unescapeIcs(v){ return v.replace(/\\n/gi,"\n").replace(/\\([,;\\])/g,"$1"); }
+function parseIcsDate(prop, value){
+  const v = value.trim();
+  if (/VALUE=DATE(?!-)/i.test(prop) || /^\d{8}$/.test(v)){
+    const y=+v.slice(0,4), m=+v.slice(4,6), d=+v.slice(6,8);
+    return { d:new Date(y,m-1,d,23,59), allDay:true };
+  }
+  const m = v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?(Z)?$/);
+  if (!m) return null;
+  const [_,y,mo,d,h,mi,s="0",z] = m;
+  const date = z ? new Date(Date.UTC(+y,+mo-1,+d,+h,+mi,+s)) : new Date(+y,+mo-1,+d,+h,+mi,+s);
+  return { d:date, allDay:false };
+}
+function parseIcs(text){
+  const lines = text.replace(/\r\n?/g,"\n").replace(/\n[ \t]/g,"").split("\n");
+  const out = []; let cur = null;
+  for (const line of lines){
+    if (line === "BEGIN:VEVENT"){ cur = {}; continue; }
+    if (line === "END:VEVENT"){ if (cur) out.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const i = line.indexOf(":"); if (i < 0) continue;
+    const prop = line.slice(0,i), name = prop.split(";")[0].toUpperCase(), value = line.slice(i+1);
+    if (name === "DTSTART" || (name === "DTEND" && !cur.start)) { const p = parseIcsDate(prop, value); if (p && name === "DTSTART") cur.start = p; else if (p) cur.end = p; }
+    else if (["UID","SUMMARY","DESCRIPTION","LOCATION","URL","STATUS","CATEGORIES"].includes(name)) cur[name.toLowerCase()] = unescapeIcs(value);
+  }
+  return out.filter(e => (e.start || e.end) && e.status !== "CANCELLED").map(e => ({ ...e, due: e.start || e.end }));
+}
+
+/* ---------- loading the calendar ---------- */
+async function syncFromLink(){
+  if (!S.saved.icsUrl) return;
+  if (!PROXY){ S.err = "Automatic syncing isn't set up on this copy of TrackBoard yet. Upload your .ics file instead."; render(); return; }
+  S.loading = true; render();
+  try {
+    const r = await fetch(PROXY + "?url=" + encodeURIComponent(S.saved.icsUrl), { cache:"no-store" });
+    const body = await r.text();
+    if (!r.ok) throw new Error(body || ("HTTP " + r.status));
+    useFeed(body, "link");
+  } catch (e) {
+    S.err = "Couldn't refresh your Blackboard calendar. " + (e.message || "") + " Showing your last saved copy.";
+  }
+  S.loading = false; render();
+}
+function useFeed(text, source){
+  const evs = parseIcs(text);
+  if (!evs.length && !text.includes("BEGIN:VCALENDAR")) { S.err = "That doesn't look like a calendar file."; return; }
+  S.saved.feed = { text, source, at: Date.now() };
+  S.events = evs; S.syncedAt = Date.now(); S.err = null; S.setup = false; persist();
+}
+if (S.saved.feed?.text){ S.events = parseIcs(S.saved.feed.text); S.syncedAt = S.saved.feed.at; }
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2,"0");
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function bucket(d, now){
+  if (d < now) return [0,"Overdue"];
+  const days = Math.round((sod(d) - sod(now)) / 864e5);
+  if (days === 0) return [1,"Today"];
+  if (days === 1) return [2,"Tomorrow"];
+  const toSun = (7 - now.getDay()) % 7;
+  if (days <= toSun) return [3,"This week"];
+  if (days <= toSun + 7) return [4,"Next week"];
+  return [5,"Later"];
+}
+function fmt(it){
+  const day = it.d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  return it.allDay ? day : `${day}, ${it.d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}`;
+}
+function rel(d, now){
+  const ms = d - now, h = Math.abs(ms)/36e5;
+  const t = h < 1 ? `${Math.max(1,Math.round(h*60))} min` : h < 48 ? `${Math.round(h)} hr` : `${Math.round(h/24)} days`;
+  return ms < 0 ? `${t} late` : `in ${t}`;
+}
+
+/* ---------- courses ---------- */
+function courseOf(ev){
+  const s = ev.summary || "";
+  const m = s.match(/^\s*\[([^\]]+)\]\s*(.+)$/);
+  if (m) return [m[2], m[1]];
+  if (ev.categories) return [s, ev.categories.split(",")[0].trim()];
+  if (ev.location) return [s, ev.location];
+  const m2 = (ev.description||"").match(/(?:Course|Class)\s*:\s*([^\n]+)/i);
+  return [s, m2 ? m2[1].trim() : ""];
+}
+const PALETTE = ["#2e7d32","#2862b8","#a12f78","#6a49c2","#0f7a80","#8a5a00","#b3261e","#3f6e9e"];
+const PALETTE_DARK = ["#7fd18a","#8ab4f8","#f28cc9","#b9a3ff","#6fd0d4","#e8b25a","#ff9a8f","#9ec3ea"];
+const dark = matchMedia("(prefers-color-scheme: dark)");
+function courseColor(c){
+  if (!c) return dark.matches ? "#66716b" : "#9aa39e";
+  let h = 0; for (const ch of c.toUpperCase().replace(/\s+/g,"")) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  return (dark.matches ? PALETTE_DARK : PALETTE)[h % PALETTE.length];
+}
+const cStyle = c => `--c:${courseColor(c)}`;
+
+function items(){
+  const out = [];
+  for (const ev of S.events){
+    const [title, crs] = courseOf(ev);
+    const link = ev.url || ((ev.description||"").match(/https?:\/\/[^\s"<>]+/)||[""])[0];
+    out.push({ id:"e:"+(ev.uid || title+ev.due.d.getTime()), title:title||"(untitled)", course:crs, d:ev.due.d, allDay:ev.due.allDay,
+               desc:(ev.description||"").replace(/[ \t]+/g," ").trim().slice(0,600), url:link, mine:false });
+  }
+  for (const c of S.saved.custom) out.push({ id:c.id, title:c.title, course:c.course||"", d:new Date(c.due), allDay:false, desc:"", url:"", mine:true });
+  for (const it of out){ it.done = !!S.saved.done[it.id]; it.auto = it.course; const o = S.saved.courseFor[it.id]; if (o) it.course = o; }
+  return out.sort((a,b) => a.d - b.d);
+}
+
+/* ---------- small DOM helper (text only, never HTML) ---------- */
+function el(tag, attrs={}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){ if (k==="class") e.className=v; else if (k.startsWith("on")) e[k]=v; else e.setAttribute(k,v); }
+  for (const k of kids) if (k!=null) e.append(k);
+  return e;
+}
+function safeUrl(u){ try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } }
+
+/* ---------- setup panel ---------- */
+function renderNotice(){
+  const n = $("#notice"); n.replaceChildren(); n.className = "notice"; n.hidden = true;
+  if (S.err){
+    n.hidden = false; n.classList.add("warn");
+    n.append(el("p",{},S.err), el("div",{class:"controls"},
+      S.saved.icsUrl && PROXY ? el("button",{class:"primary",type:"button",onclick:()=>{ S.err=null; syncFromLink(); }},"Try again") : null,
+      el("button",{class:"ghost",type:"button",onclick:()=>{ S.err=null; render(); }},"Dismiss")));
+    return;
+  }
+  if (!S.setup && S.saved.feed) return;
+  n.hidden = false;
+  n.append(el("h2",{},"Connect your Blackboard calendar"),
+           el("p",{},"One-time setup. TrackBoard reads your Blackboard calendar and turns it into a checklist. Everything stays in this browser."));
+  const ol = el("ol");
+  ol.append(el("li",{},"In Blackboard, open Calendar, then the gear or share icon, and copy your calendar link (it ends in .ics)."),
+            el("li",{},"Paste it below and choose Connect. TrackBoard refreshes it each time you open the page."));
+  n.append(ol);
+  const url = el("input",{type:"url",placeholder:"https://…blackboard.com/….ics","aria-label":"Blackboard calendar link",value:S.saved.icsUrl||""});
+  const go = el("button",{type:"button",class:"primary",onclick:()=>{
+    const v = url.value.trim();
+    if (!/^https:\/\/.+/i.test(v)){ S.err = "Paste the full calendar link, starting with https://"; render(); return; }
+    S.saved.icsUrl = v; persist(); syncFromLink();
+  }},"Connect");
+  n.append(el("div",{class:"controls"}, url, go));
+  const file = el("input",{type:"file",accept:".ics,text/calendar",id:"icsFile",hidden:""});
+  file.onchange = async () => { const f = file.files[0]; if (!f) return; useFeed(await f.text(), "file"); render(); };
+  n.append(el("p",{class:"sub"},"No link? Download the .ics file from Blackboard and ",
+    el("button",{type:"button",class:"ghost",onclick:()=>file.click()},"upload it"), " instead."), file);
+  if (S.saved.feed) n.append(el("div",{class:"controls"},
+    el("button",{type:"button",class:"ghost",onclick:()=>{ S.setup=false; render(); }},"Close"),
+    el("button",{type:"button",class:"ghost",onclick:disconnect},"Disconnect calendar")));
+}
+function disconnect(){
+  S.saved.icsUrl = ""; S.saved.feed = null; S.events = []; S.syncedAt = null; persist(); render();
+}
+
+/* ---------- main render ---------- */
+function render(){
+  renderNotice();
+  const now = new Date(), all = items();
+  const open = all.filter(i => !i.done);
+  const late = open.filter(i => i.d < now).length;
+  const week = open.filter(i => i.d >= now && bucket(i.d,now)[0] <= 3).length;
+  const tally = $("#tally"); tally.replaceChildren();
+  if (late) tally.append(el("span",{class:"pill late"},`${late} overdue`));
+  tally.append(el("span",{class:"pill soon"},`${week} due this week`));
+  tally.append(el("span",{class:"pill"},`${all.length-open.length} done`));
+
+  $("#sub").textContent = S.loading ? "Refreshing from Blackboard…"
+    : S.syncedAt ? `From your Blackboard calendar · updated ${new Date(S.syncedAt).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}`
+    : "Your Blackboard assignments, as a checklist";
+
+  const courses = [...new Set(all.map(i=>i.course).filter(Boolean))].sort();
+  const cf = $("#courseFilter"), cur = cf.value;
+  cf.replaceChildren(el("option",{value:""},"All courses"), ...courses.map(c=>el("option",{value:c},c)));
+  cf.value = courses.includes(cur) ? cur : ""; cf.hidden = !courses.length;
+  for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", String(b.dataset.g===S.saved.group));
+
+  const q = $("#q").value.trim().toLowerCase(), showDone = $("#showDone").checked;
+  const shown = all.filter(i => (showDone || !i.done) && (!cf.value || i.course===cf.value) && (!q || (i.title+" "+i.course).toLowerCase().includes(q)));
+  const list = $("#list"); list.replaceChildren();
+  if (S.saved.group==="cal"){ renderCal(shown, now, list, courses); }
+  else {
+    if (!shown.length) list.append(el("p",{class:"empty"}, all.length ? "Nothing left to do here. Nice work." : "Your assignments will appear here once your Blackboard calendar is connected."));
+    const groups = new Map();
+    for (const it of shown){
+      const k = S.saved.group==="date" ? (it.done ? [9,"Done"] : bucket(it.d,now)) : S.saved.group==="course" ? [0, it.course || "No course listed"] : [0,""];
+      if (!groups.has(k[1])) groups.set(k[1], {o:k[0], items:[]});
+      groups.get(k[1]).items.push(it);
+    }
+    for (const [name,g] of [...groups].sort((a,b)=>a[1].o-b[1].o || a[0].localeCompare(b[0]))){
+      const sec = el("section");
+      if (name) sec.append(el("h3",{class:name==="Overdue"?"late":""}, el("span",{}, S.saved.group==="course" ? el("i",{class:"dot",style:cStyle(name==="No course listed"?"":name)}) : null, " ", name), el("span",{},String(g.items.length))));
+      const ul = el("ul"); for (const it of g.items) ul.append(row(it, now, courses));
+      sec.append(ul); list.append(sec);
+    }
+  }
+  $("#foot").textContent = S.saved.icsUrl && PROXY ? "Refreshes from Blackboard when you open this page and every 30 minutes while it is open. Checkmarks are saved in this browser only." : "Checkmarks are saved in this browser only.";
+}
+
+/* ---------- calendar view ---------- */
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function calState(it, now){ if (it.done) return "done"; const h = (it.d-now)/36e5; return h<0 ? "late" : h<72 ? "soon" : ""; }
+function calGo(y, mo){ const now = new Date(), m = new Date(y, mo, 1); S.calMonth = m; S.calSel = (m.getFullYear()===now.getFullYear() && m.getMonth()===now.getMonth()) ? dkey(now) : dkey(m); render(); }
+function renderCal(shown, now, list, courses){
+  if (!S.calMonth) S.calMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  if (!S.calSel) S.calSel = dkey(now);
+  const y = S.calMonth.getFullYear(), mo = S.calMonth.getMonth();
+  const byDay = new Map();
+  for (const it of shown){ const k = dkey(it.d); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); }
+  const head = el("div",{class:"calhead"},
+    el("button",{type:"button",class:"calnav","aria-label":"Previous month",onclick:()=>calGo(y,mo-1)},"‹"),
+    el("h2",{"aria-live":"polite"}, S.calMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"})),
+    el("button",{type:"button",class:"calnav","aria-label":"Next month",onclick:()=>calGo(y,mo+1)},"›"),
+    el("button",{type:"button",class:"ghost",onclick:()=>{ const n = new Date(); calGo(n.getFullYear(), n.getMonth()); }},"Today"));
+  const grid = el("div",{class:"cal"});
+  for (let i=0;i<7;i++){ const wd = new Date(2023,0,1+i); grid.append(el("div",{class:"wd","aria-hidden":"true"}, el("span",{class:"l"},wd.toLocaleDateString(undefined,{weekday:"short"})), el("span",{class:"n"},wd.toLocaleDateString(undefined,{weekday:"narrow"})))); }
+  const first = new Date(y,mo,1), cells = Math.ceil((first.getDay() + new Date(y,mo+1,0).getDate())/7)*7, todayK = dkey(now);
+  for (let i=0;i<cells;i++){
+    const d = new Date(y, mo, 1 - first.getDay() + i), k = dkey(d), its = byDay.get(k) || [];
+    const cls = ["day"]; if (d.getMonth()!==mo) cls.push("out"); if (k===todayK) cls.push("today"); if (k===S.calSel) cls.push("sel");
+    const label = d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}) + (k===todayK ? ", today" : "") + (its.length ? `, ${its.length} item${its.length>1?"s":""}` : ", nothing due");
+    const chips = el("div",{class:"chips"});
+    for (const it of its.slice(0,3)) chips.append(el("span",{class:("chip "+calState(it,now)).trim(),title:it.title,style:cStyle(it.course)}, it.title));
+    if (its.length>3) chips.append(el("span",{class:"more"},`+${its.length-3} more`));
+    const dots = el("div",{class:"dots"});
+    for (const it of its.slice(0,4)) dots.append(el("span",{class:("dot "+calState(it,now)).trim(),style:cStyle(it.course)}));
+    grid.append(el("button",{type:"button",class:cls.join(" "),"aria-label":label,"aria-pressed":String(k===S.calSel),onclick:()=>{ S.calSel = k; if (d.getMonth()!==mo) S.calMonth = new Date(d.getFullYear(), d.getMonth(), 1); render(); }}, el("span",{class:"dn"},String(d.getDate())), chips, dots));
+  }
+  const legend = el("div",{class:"legend"},
+    el("span",{}, el("i",{class:"dot late"}), "Overdue"),
+    el("span",{}, el("i",{class:"dot soon"}), "Due within 3 days"),
+    ...courses.map(c => el("span",{}, el("i",{class:"dot",style:cStyle(c)}), c)),
+    el("span",{}, el("i",{class:"dot done"}), "Done"));
+  const [sy,sm,sd] = S.calSel.split("-").map(Number), selD = new Date(sy,sm-1,sd), selIts = byDay.get(S.calSel) || [];
+  const sec = el("section",{}, el("h3",{}, el("span",{}, selD.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})), el("span",{}, String(selIts.length))));
+  if (selIts.length){ const ul = el("ul"); for (const it of selIts) ul.append(row(it, now, courses)); sec.append(ul); }
+  else sec.append(el("p",{class:"empty"},"Nothing due this day."));
+  list.append(el("div",{class:"calwrap"}, head, grid, legend), sec);
+}
+
+/* ---------- one row ---------- */
+function coursePick(it, courses){
+  const sel = el("select",{class:"cpick","aria-label":`Course for ${it.title}`});
+  sel.append(el("option",{value:""}, it.auto ? it.auto : "Set course"));
+  for (const c of courses) if (c !== it.auto) sel.append(el("option",{value:c}, c));
+  sel.append(el("option",{value:"__new"},"New course…"));
+  sel.value = S.saved.courseFor[it.id] && S.saved.courseFor[it.id] !== it.auto ? S.saved.courseFor[it.id] : "";
+  sel.onchange = () => {
+    let v = sel.value;
+    if (v === "__new"){ v = (window.prompt ? (()=>{ try { return prompt("Course name"); } catch { return ""; } })() : "") || ""; v = v.trim().slice(0,80); }
+    if (v) S.saved.courseFor[it.id] = v; else delete S.saved.courseFor[it.id];
+    persist(); render();
+  };
+  return sel;
+}
+function row(it, now, courses){
+  const cb = el("input",{type:"checkbox",class:"box","aria-label":`Done: ${it.title}`});
+  cb.checked = it.done;
+  cb.onchange = () => { if (cb.checked) S.saved.done[it.id] = new Date().toISOString(); else delete S.saved.done[it.id]; persist(); render(); };
+  const href = safeUrl(it.url);
+  const t = el("div",{class:"t"}, href ? el("a",{href,target:"_blank",rel:"noopener"},it.title) : it.title);
+  const hrs = (it.d-now)/36e5;
+  const when = el("span",{class:"when"+(!it.done && hrs<0?" late":!it.done && hrs<48?" soon":"")}, fmt(it) + (it.done?"":" · "+rel(it.d,now)));
+  const main = el("div",{class:"main"}, t, el("div",{class:"meta"}, coursePick(it, courses), when, it.mine ? el("span",{},"added by you") : null));
+  if (it.desc) main.append(el("details",{class:"meta"}, el("summary",{},"Details"), el("div",{},it.desc)));
+  const x = it.mine ? el("button",{type:"button",class:"x","aria-label":`Delete ${it.title}`,onclick:()=>{ S.saved.custom = S.saved.custom.filter(c=>c.id!==it.id); delete S.saved.done[it.id]; persist(); render(); }},"×") : el("span");
+  return el("li",{class:it.done?"done":"",style:cStyle(it.course)}, cb, main, x);
+}
+
+/* ---------- controls ---------- */
+$("#q").oninput = render; $("#courseFilter").onchange = render;
+$("#showDone").onchange = () => { S.saved.showDone = $("#showDone").checked; persist(); render(); };
+for (const b of document.querySelectorAll(".seg button")) b.onclick = () => { S.saved.group = b.dataset.g; persist(); render(); };
+$("#addBtn").onclick = () => { $("#addForm").hidden = false; $("#aTitle").focus(); };
+$("#addCancel").onclick = () => { $("#addForm").hidden = true; };
+$("#setupBtn").onclick = () => { S.setup = true; render(); };
+$("#addForm").onsubmit = e => {
+  e.preventDefault();
+  const due = new Date($("#aDue").value); if (isNaN(due)) return;
+  S.saved.custom.push({ id:"c:"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), title:$("#aTitle").value.trim(), course:$("#aCourse").value.trim(), due:due.toISOString() });
+  e.target.reset(); e.target.hidden = true; persist(); render();
+};
+dark.addEventListener?.("change", render);
+
+/* ---------- start ---------- */
+render();
+if (S.saved.icsUrl) syncFromLink();
+setInterval(() => { if (S.saved.icsUrl && PROXY) syncFromLink(); else render(); }, REFRESH_MS);
+setInterval(render, 60000);
+}
+</script>
+</body>
+</html>
