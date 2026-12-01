@@ -3,12 +3,15 @@
 // browsers block a page from reading another site's calendar directly (CORS).
 //
 // Safety rules:
-//   - Only https links on hosts listed in ALLOWED_HOSTS are fetched, so this
-//     cannot be used as an open proxy to the rest of the internet.
+//   - Only https links on hosts listed in ALLOWED_HOSTS, or links shaped exactly
+//     like a Blackboard Learn calendar feed, are fetched, so this cannot be
+//     used as an open proxy to the rest of the internet.
 //   - Only answers requests from the page's own origin (ALLOWED_ORIGIN).
 //   - Nothing is stored or logged; the response is passed straight through.
 
-const ALLOWED_HOSTS = [/\.blackboard\.com$/i];          // add your school's host here if it differs
+const ALLOWED_HOSTS = [/\.blackboard\.com$/i, /^elearning\.kctcs\.edu$/i];  // add your school's Blackboard host here
+// Self-hosted Blackboard Learn feeds use this path, so any school's feed link is accepted too.
+const FEED_PATH = /^\/webapps\/calendar\/calendarFeed\/[A-Za-z0-9]+\/learn\.ics$/;
 const ALLOWED_ORIGIN = "https://baebasaur.github.io";   // where TrackBoard is hosted
 const MAX_BYTES = 2_000_000;                            // calendar feeds are small; refuse anything huge
 
@@ -28,7 +31,8 @@ export default {
     const target = new URL(request.url).searchParams.get("url");
     let feed;
     try { feed = new URL(target); } catch { return new Response("Missing or invalid url", { status: 400, headers: cors }); }
-    if (feed.protocol !== "https:" || !ALLOWED_HOSTS.some(re => re.test(feed.hostname))) {
+    const allowed = ALLOWED_HOSTS.some(re => re.test(feed.hostname)) || FEED_PATH.test(feed.pathname);
+    if (feed.protocol !== "https:" || !allowed) {
       return new Response("That calendar host is not allowed", { status: 403, headers: cors });
     }
 
